@@ -166,10 +166,34 @@ Cloudflare), framework-preset op **"None / static"**, en publiceren maar.
 > staan en `game.js` ernaast — meer is niet nodig. De Three.js-bibliotheek wordt
 > automatisch via internet (CDN) geladen, dus die hoef je niet mee te uploaden.
 
+## 📱 iOS-app (Xcode)
+
+In de map `ios/` staat een echte iPhone- en iPad-app. Die draait precies dezelfde
+`index.html` en `game.js` in een WKWebView. Bij elke build kopieert `ios/copy-web.sh`
+de webbestanden mee de app in, dus wijzigingen aan het spel komen vanzelf mee.
+
+1. Open `ios/Mosselkapitein.xcodeproj` in Xcode.
+2. Kies het target **Mosselkapitein**, tabblad *Signing & Capabilities*, en kies bij
+   *Team* je eigen Apple ID (Xcode, Instellingen, Accounts). Een gratis account werkt;
+   de app blijft dan 7 dagen geldig en daarna bouw je hem opnieuw.
+3. Sluit je iPhone aan, kies hem bovenin als bestemming en druk op ▶️.
+4. Eerste keer op de iPhone: Instellingen, Algemeen, VPN en apparaatbeheer, en vertrouw
+   je ontwikkelaarsprofiel. Zet ook *Ontwikkelaarsmodus* aan als iOS daarom vraagt.
+
+Goed om te weten:
+
+- Je reis in de app staat los van de reis in Safari. Neem hem mee met **Reis-code**
+  (pauzemenu of titelscherm).
+- Three.js komt nog via internet (CDN); de eerste start heeft dus netwerk nodig.
+- Staat de Vergrendelingsmodus aan, sluit de app dan uit via Instellingen, Privacy en
+  beveiliging, Vergrendelingsmodus, *Configureer webnavigatie*.
+- Projectbestand aangepast in `ios/project.yml`? Draai dan `cd ios && xcodegen generate`.
+
 ## 🗂️ Bestanden
 
 - `index.html` — UI, HUD, stijl en de Three.js import-map.
 - `game.js` — alle spel-logica, 3D-wereld, shaders en systemen.
 - `.claude/launch.json` — config voor de ingebouwde preview-server.
+- `ios/` — Xcode-project voor de iOS-app (SwiftUI + WKWebView).
 
 Veel vaarplezier, Kapitein! ⚓
