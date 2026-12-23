@@ -2489,7 +2489,7 @@ function hidePrompt(){ $('prompt').style.display='none'; }
 
 // swap coin/fish emoji for CSS shapes so they render on every device
 function iconize(html){ return String(html).replace(/🪙/g,'<span class="coinsm"></span>'); }
-function openModal(html){ $('modal').innerHTML=iconize(html); $('overlay').style.display='flex'; W.paused=true; }
+function openModal(html){ $('modal').classList.remove('mapmodal'); $('modal').innerHTML=iconize(html); $('overlay').style.display='flex'; W.paused=true; }
 function closeModal(){ $('overlay').style.display='none'; cookGame.active=false; if(!mapOpen) W.paused=false; }
 
 // ---- Harbor modal ----
@@ -2973,20 +2973,22 @@ function openMap(){
   openModal(`<button class="closeX" onclick="window.__closemap()">✕</button>
     <h2>Zeekaart</h2><div class="sub">De grote oceaan en haar vier zeeën. De witte pijl is jouw schip en koers.
       ${IS_TOUCH?'Knijp of gebruik de knoppen om te zoomen; sleep om te schuiven.':'Scroll om te zoomen, sleep om te schuiven.'}</div>
-    <canvas id="bigmap" width="720" height="720" style="width:100%;max-height:62vh;border-radius:12px;border:1px solid var(--line);background:#062640;cursor:grab;touch-action:none"></canvas>
-    <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+    <canvas id="bigmap" width="720" height="720"></canvas>
+    <div class="mapbtns">
       <button class="btn alt" style="padding:6px 14px" onclick="window.__mapZoom(1/1.4)">−</button>
       <button class="btn alt" style="padding:6px 14px" onclick="window.__mapZoom(1.4)">+</button>
       <button class="btn alt" style="padding:6px 14px" onclick="window.__mapCenterShip()">Centreer op schip</button>
       <button class="btn alt" style="padding:6px 14px" onclick="window.__mapReset()">Hele kaart</button>
     </div>
-    <div class="sub" style="margin-top:10px;display:flex;flex-wrap:wrap;row-gap:4px">
+    <div class="sub maplegend">
       ${chip('#ff9d4d','haven','■')}${chip('#8fcf7a','eiland')}${chip('#ffd34d','schat','★')}${chip('#5bd97a','mosselbank','·')}${chip('#ffd34d','gouden bank','·')}${chip('#cfe0ec','zalmschool','·')}${chip('#ffb6d9','parelbank','·')}${chip('#b06bff','inktvis (nacht)','·')}${chip('#ff8a7a','koraalrif','○')}
       ${chip('#9affc8','flessenpost','▲')}${chip('#ff6b6b','zeeman','✚')}${chip('#ff5a7a','monster','◆')}
     </div>`);
+  $('modal').classList.add('mapmodal');
   setupMapInput();
   drawBigMap();
 }
+addEventListener('resize',()=>{ if(mapOpen) requestAnimationFrame(drawBigMap); });
 const MAP_R=3000;
 function clampMapView(){
   mapView.zoom=Math.max(1, Math.min(8, mapView.zoom));
@@ -3042,11 +3044,15 @@ function setupMapInput(){
   }, {passive:false});
   cv.addEventListener('touchend', ()=>{ pinch=null; });
 }
-window.__closemap=()=>{ mapOpen=false; closeModal(); W.paused=false; };
+window.__closemap=()=>{ mapOpen=false; $('modal').classList.remove('mapmodal'); closeModal(); W.paused=false; };
 function closeMap(){ window.__closemap(); }
 function drawBigMap(){
   const cv=$('bigmap'); if(!cv) return; const ctx=cv.getContext('2d');
-  const Wc=cv.width, Hc=cv.height;
+  // match the backing store to the displayed size so text stays sharp and round
+  const rect=cv.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,3);
+  const Wc=Math.max(1,Math.round(rect.width)), Hc=Math.max(1,Math.round(rect.height));
+  if(cv.width!==Math.round(Wc*dpr) || cv.height!==Math.round(Hc*dpr)){ cv.width=Math.round(Wc*dpr); cv.height=Math.round(Hc*dpr); }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
   // uniform scale (the world is square) with zoom + pan applied
   const R=MAP_R, S=Math.min(Wc,Hc)/(2*R)*mapView.zoom, ox=Wc/2, oy=Hc/2;
   const sx=v=>ox+(v-mapView.cx)*S, sy=v=>oy+(v-mapView.cz)*S;

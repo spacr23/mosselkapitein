@@ -111,9 +111,10 @@
   #overlayClose{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:33;
     width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
     font-size:22px;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.55);cursor:pointer}
-  body.touch #overlayClose{display:flex}
+  body.touch #overlayClose{display:flex;right:calc(12px + env(safe-area-inset-right))}
+  body.touch #overlay{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
   body.touch .closeX{display:none}
-  body.touch .modal{width:96vw;max-height:90vh;padding:18px 16px calc(20px + env(safe-area-inset-bottom));border-radius:16px}
+  body.touch .modal{width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);max-height:90vh;padding:18px 16px calc(20px + env(safe-area-inset-bottom));border-radius:16px}
   /* sticky title row on touch so the close target & heading stay put while scrolling */
   body.touch .modal h2{position:sticky;top:-2px;background:linear-gradient(180deg,rgba(10,38,60,.98),rgba(10,38,60,.92));
     padding:6px 44px 6px 0;margin:-4px 0 4px;z-index:2}
@@ -121,6 +122,21 @@
   body.touch .tab{white-space:nowrap;flex:0 0 auto}
   body.touch .grid{grid-template-columns:1fr}
   body.touch .btn{padding:11px 16px}
+  #bigmap{display:block;width:min(100%,62vh);aspect-ratio:1;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#062640;cursor:grab;touch-action:none}
+  .mapbtns{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .maplegend{margin-top:10px;display:flex;flex-wrap:wrap;row-gap:4px}
+  @media (orientation:landscape) and (max-height:600px){
+    #modal.mapmodal{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:16px;
+      align-content:start;max-height:94vh;padding:10px 14px}
+    #modal.mapmodal #bigmap{grid-column:1;grid-row:1 / -1;width:auto;height:calc(94vh - 22px);margin:0}
+    #modal.mapmodal h2,#modal.mapmodal .sub,#modal.mapmodal .mapbtns{grid-column:2}
+    #modal.mapmodal h2{position:static;background:none;padding:0 48px 0 0;margin:4px 0 4px;font-size:21px}
+    #modal.mapmodal .sub{margin-bottom:8px;font-size:12px}
+    #modal.mapmodal .sub:not(.maplegend){padding-right:52px}
+    #modal.mapmodal .mapbtns{justify-content:flex-start;margin:0 0 4px}
+    #modal.mapmodal .mapbtns .btn{padding:7px 13px;font-size:13px}
+    #modal.mapmodal .maplegend{font-size:11.5px;margin:4px 0 0;align-self:start}
+  }
   .modal h2{margin:0 0 4px;font-size:24px;display:flex;align-items:center;gap:10px}
   .modal .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
   .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
@@ -222,9 +238,10 @@
   body.touch #sonarWrap{top:108px;right:12px;bottom:auto;width:104px;height:104px}
   body.touch #sonarLabel{font-size:9px}
   body.touch #utilbtns{top:58px}
-  body.touch #compass{top:8px}
+  body.touch #compass{top:auto;bottom:4px;height:26px;width:220px}
+  body.touch #compassStrip,body.touch #compassNeedle{height:26px}
   body.touch #prompt{bottom:96px;font-size:13px;padding:8px 12px}
-  body.touch #toasts{top:104px;bottom:auto;left:12px;max-width:46vw}
+  body.touch #toasts{top:104px;bottom:auto;left:calc(12px + env(safe-area-inset-left));max-width:46vw}
 
   #rotateHint{position:fixed;inset:0;z-index:70;background:#04111d;color:var(--ink);display:none;
     flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:30px}
