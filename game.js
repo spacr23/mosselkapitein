@@ -2494,10 +2494,11 @@ function iconize(html){ return String(html).replace(/🪙/g,'<span class="coinsm
 function modalKey(){ const m=$('modal'); return $('overlay').style.display==='flex' ? (m.querySelector('h2')?.textContent||'')+'|'+(m.querySelector('.tab.active')?.textContent||'') : ''; }
 function openModal(html){
   const m=$('modal'), before=modalKey();
-  m.classList.remove('mapmodal'); m.innerHTML=iconize(html); $('overlay').style.display='flex'; W.paused=true;
+  m.classList.remove('mapmodal','cookmodal'); m.innerHTML=iconize(html); $('overlay').style.display='flex'; W.paused=true;
   if(modalKey()!==before) m.scrollTop=0;
+  saveGame();   // the autosave only runs while sailing; every sale, purchase or dish re-renders a menu
 }
-function closeModal(){ $('overlay').style.display='none'; cookGame.active=false; if(!mapOpen) W.paused=false; }
+function closeModal(){ $('overlay').style.display='none'; cookGame.active=false; if(!mapOpen) W.paused=false; saveGame(); }
 
 // ---- Harbor modal ----
 let curHarbor=null, curTab='verkoop';
@@ -2521,7 +2522,7 @@ function renderHarbor(){
     <h2>${h.icon} ${h.name}</h2>
     <div class="sub">Biome: ${biomeLabel(harborBiome(h))} · Vraag ×${h.demand.toFixed(1)} · Jouw 🪙 ${Math.floor(W.gold)} · 🏅 ${fameTitle()}</div>
     ${boomLine()?`<div class="sub" style="color:var(--gold)">${boomLine()}</div>`:''}
-    <div class="tabs">${tabs.map(t=>`<div class="tab ${curTab===t[0]?'active':''}" onclick="window.__tab('${t[0]}')">${t[1]}</div>`).join('')}</div>
+    <div class="tabs">${tabs.map(t=>`<button type="button" class="tab ${curTab===t[0]?'active':''}" onclick="window.__tab('${t[0]}')">${t[1]}</button>`).join('')}</div>
     <div id="modalBody">${body}</div>
   `);
 }
@@ -2909,17 +2910,18 @@ function renderCook(){
   openModal(`
     <h2>👨‍🍳 ${cookGame.contest?'Kookwedstrijd':'Koken'}: ${r.icon} ${r.name}</h2>
     ${cookSceneSVG()}
-    <div class="sub">${IS_TOUCH?'Tik op <b>👆 TIK!</b>':'Druk <b>Spatie</b>'} als de naald in de <span style="color:var(--good)">groene zone</span> staat raak de <span style="color:var(--gold)">gouden kern</span> voor 'perfect'. ${cookGame.need} keer raak = klaar.</div>
+    <div class="sub">${IS_TOUCH?'Tik op <b>👆 TIK!</b>':'Druk <b>Spatie</b>'} als de naald in de <span style="color:var(--good)">groene zone</span> staat. Raak de <span style="color:var(--gold)">gouden kern</span> voor 'perfect'. ${cookGame.need} keer raak = klaar.</div>
     <div id="cookTrack">
       <div id="cookZone" style="left:${cookGame.zoneL*100}%;width:${cookGame.zoneW*100}%"></div>
       <div id="cookPerfect" style="left:${cookGame.perfL*100}%;width:${cookGame.perfW*100}%"></div>
       <div id="cookNeedle" style="left:${cookGame.pos*100}%"></div>
     </div>
-    <div id="cookInfo">Treffers: <b id="cookHits">${cookGame.hits}</b>/${cookGame.need} · Kwaliteit: <b id="cookQual"></b></div>
+    <div id="cookInfo">Treffers: <b id="cookHits">${cookGame.hits}</b>/${cookGame.need} · Kwaliteit: <b id="cookQual">${cookQualText()}</b></div>
     <div style="text-align:center;margin-top:12px;display:flex;gap:10px;justify-content:center">
       ${IS_TOUCH?'<button class="btn" style="font-size:17px;padding:12px 26px" onclick="window.__cookTap()">👆 TIK!</button>':''}
       <button class="btn alt" onclick="window.__close()">Stoppen</button></div>
   `);
+  $('modal').classList.add('cookmodal');
 }
 let cookQuality=0;
 function cookHit(){
@@ -2931,8 +2933,11 @@ function cookHit(){
   else if(inZone){ cookGame.hits++; cookQuality+=0.6; beep(700,.05); flashTrack('var(--good)'); }
   else { cookQuality-=0.3; beep(200,.08); flashTrack('var(--bad)'); cookGame.speed*=1.04; }
   const ch=$('cookHits'); if(ch) ch.textContent=Math.max(0,cookGame.hits);
+  const cq=$('cookQual'); if(cq) cq.textContent=cookQualText();
   if(cookGame.hits>=cookGame.need) finishCook();
 }
+// same formula finishCook uses for the dish quality
+function cookQualText(){ return Math.round(Math.max(0, Math.min(1, cookQuality/cookGame.need))*100)+'%'; }
 function flashTrack(c){ const t=$('cookTrack'); if(t){ t.style.boxShadow=`0 0 18px ${c}`; setTimeout(()=>t&&(t.style.boxShadow=''),140);} }
 function updateCook(dt){
   if(!cookGame.active) return;
@@ -3228,6 +3233,9 @@ function updateWeather(dt){
 // ============================================================================
 let camPos=new THREE.Vector3(0,22,38);
 const clock=new THREE.Clock();
+const overlayEl=document.getElementById('overlay');
+let frozenFrames=0;
+addEventListener('resize',()=>{ frozenFrames=0; });   // a resize clears the canvas
 function update(){
   let dt=Math.min(clock.getDelta(),0.05);
   if(!W.started){ renderFrame(); requestAnimationFrame(update); return; }
@@ -3235,7 +3243,13 @@ function update(){
   else oceanUniforms.uTime.value += dt*0.3; // gentle idle waves while paused
   updateCook(dt);
   updateSplashes(dt);
-  renderFrame();
+  // While a menu covers the paused game, the ocean is hidden behind a dark blur:
+  // keep the last frame instead of redrawing it (and its bloom) every frame.
+  // Saves battery and heat on phones and keeps menu animations such as the
+  // cooking needle smooth. A couple of frames are still drawn after opening.
+  const menuOpen = W.paused && overlayEl.style.display==='flex';
+  frozenFrames = menuOpen ? frozenFrames+1 : 0;
+  if(frozenFrames<=2) renderFrame();
   requestAnimationFrame(update);
 }
 
