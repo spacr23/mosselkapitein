@@ -3642,26 +3642,69 @@ function updateSeagull(dt){
 //  18. PARTICLES: wake, rain, splash, confetti
 // ============================================================================
 function makePointWake(){
-  const N=120; const geo=new THREE.BufferGeometry();
+  // soft round foam blobs that spread out and fade, instead of hard white squares
+  const N=160; const geo=new THREE.BufferGeometry();
   const pos=new Float32Array(N*3); const life=new Float32Array(N);
+  for(let i=0;i<N;i++) pos[i*3+1]=-999;
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const mat=new THREE.PointsMaterial({color:0xffffff,size:3.2,transparent:true,opacity:.6,depthWrite:false,sizeAttenuation:true});
+  geo.setAttribute('aLife',new THREE.BufferAttribute(life,1));
+  const mat=new THREE.ShaderMaterial({
+    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{ uScale:{value:400} }]),
+    vertexShader:`
+      attribute float aLife; varying float vLife;
+      uniform float uScale;
+      #include <fog_pars_vertex>
+      void main(){
+        vLife=aLife;
+        vec4 mvPosition=modelViewMatrix*vec4(position,1.0);
+        // young foam is small and dense, old foam spreads wide and thin
+        float size=mix(7.0,2.2,aLife);
+        gl_PointSize=aLife>0.0 ? size*uScale/-mvPosition.z : 0.0;
+        gl_Position=projectionMatrix*mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader:`
+      varying float vLife;
+      #include <fog_pars_fragment>
+      void main(){
+        vec2 d=gl_PointCoord-0.5; float r=length(d)*2.0;
+        if(r>1.0) discard;
+        float soft=1.0-smoothstep(0.15,1.0,r);
+        // fades in quickly, out slowly; stays well under the bloom threshold
+        float a=soft*0.28*pow(vLife,1.3)*smoothstep(1.0,0.92,vLife);
+        gl_FragColor=vec4(vec3(0.80,0.88,0.92),a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+    transparent:true, depthWrite:false, fog:true
+  });
   const points=new THREE.Points(geo,mat); points.frustumCulled=false;
-  return {points,pos,life,N,idx:0};
+  return {points,pos,life,N,idx:0,mat};
 }
 function updateWake(dt){
   const t=oceanUniforms.uTime.value,sc=oceanUniforms.uWaveScale.value;
-  if(Math.abs(shipState.speed)>3){
-    for(let s=0;s<2;s++){
+  const spd=Math.abs(shipState.speed);
+  if(spd>3){
+    const n=spd>20?3:2;
+    for(let s=0;s<n;s++){
       const i=wake.idx; wake.idx=(wake.idx+1)%wake.N;
-      const side=(Math.random()-0.5)*4;
+      const side=(Math.random()-0.5)*3;
       const bx=shipState.x - Math.sin(shipState.heading)*5 + Math.cos(shipState.heading)*side;
       const bz=shipState.z - Math.cos(shipState.heading)*5 - Math.sin(shipState.heading)*side;
-      wake.pos[i*3]=bx; wake.pos[i*3+1]=waveHeight(bx,bz,t,sc)+0.3; wake.pos[i*3+2]=bz; wake.life[i]=1;
+      wake.pos[i*3]=bx; wake.pos[i*3+1]=waveHeight(bx,bz,t,sc)+0.2; wake.pos[i*3+2]=bz; wake.life[i]=1;
     }
   }
-  for(let i=0;i<wake.N;i++){ if(wake.life[i]>0){ wake.life[i]-=dt*0.6; wake.pos[i*3+1]-=dt*0.2; } else { wake.pos[i*3+1]=-999; } }
+  for(let i=0;i<wake.N;i++){
+    if(wake.life[i]>0){
+      wake.life[i]=Math.max(0,wake.life[i]-dt*0.45);
+      const x=wake.pos[i*3], z=wake.pos[i*3+2];
+      wake.pos[i*3+1]=waveHeight(x,z,t,sc)+0.2;   // ride the swell instead of sinking
+    }
+  }
+  wake.mat.uniforms.uScale.value=renderer.domElement.height/2;
   wake.points.geometry.attributes.position.needsUpdate=true;
+  wake.points.geometry.attributes.aLife.needsUpdate=true;
 }
 function makeRain(){
   const N=IS_MOBILE?700:1400; const geo=new THREE.BufferGeometry(); const pos=new Float32Array(N*3);
