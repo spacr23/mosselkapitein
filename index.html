@@ -121,6 +121,7 @@
   body.touch .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
   body.touch .tab{white-space:nowrap;flex:0 0 auto}
   body.touch .grid{grid-template-columns:1fr}
+  @media (orientation:landscape){ body.touch .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))} }
   body.touch .btn{padding:11px 16px}
   #bigmap{display:block;width:min(100%,62vh);aspect-ratio:1;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#062640;cursor:grab;touch-action:none}
   .mapbtns{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
@@ -142,16 +143,17 @@
   .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
   .tab{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;font-size:14px;transition:.15s}
   .tab.active{background:var(--gold);color:#222;font-weight:bold;border-color:var(--gold)}
-  .tab:hover{background:rgba(255,255,255,.14)}
+  @media (hover:hover){ .tab:not(.active):hover{background:rgba(255,255,255,.14)} }
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
   .card2{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:13px;padding:13px}
   .card2 h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:7px}
   .card2 p{margin:0 0 10px;font-size:12.5px;color:var(--muted);line-height:1.5}
   .btn{background:var(--gold);color:#222;border:none;border-radius:9px;padding:8px 14px;font-weight:bold;cursor:pointer;font-size:14px;transition:.15s;font-family:inherit}
-  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  @media (hover:hover){ .btn:not(:disabled):hover{filter:brightness(1.08);transform:translateY(-1px)} }
   .btn:disabled{background:rgba(255,255,255,.12);color:var(--muted);cursor:not-allowed;transform:none}
   .btn.alt{background:rgba(90,180,255,.22);color:var(--ink);border:1px solid var(--line)}
   .btn.sell{background:var(--good);color:#04210f}
+  .btn.sell:disabled,.btn.alt:disabled{background:rgba(255,255,255,.12);color:var(--muted);border-color:transparent;filter:none}
   .closeX{position:sticky;float:right;top:0;background:rgba(255,255,255,.1);border:none;color:var(--ink);width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:18px}
   .price{color:var(--gold);font-weight:bold}
   /* on a gold or green button the gold price was invisible: use dark ink there */
@@ -240,7 +242,7 @@
   body.touch #utilbtns{top:58px}
   body.touch #compass{top:auto;bottom:4px;height:26px;width:220px}
   body.touch #compassStrip,body.touch #compassNeedle{height:26px}
-  body.touch #prompt{bottom:96px;font-size:13px;padding:8px 12px}
+  body.touch #prompt{bottom:calc(112px + env(safe-area-inset-bottom));font-size:13px;padding:8px 12px}
   body.touch #toasts{top:104px;bottom:auto;left:calc(12px + env(safe-area-inset-left));max-width:46vw}
 
   #rotateHint{position:fixed;inset:0;z-index:70;background:#04111d;color:var(--ink);display:none;

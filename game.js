@@ -2489,7 +2489,14 @@ function hidePrompt(){ $('prompt').style.display='none'; }
 
 // swap coin/fish emoji for CSS shapes so they render on every device
 function iconize(html){ return String(html).replace(/🪙/g,'<span class="coinsm"></span>'); }
-function openModal(html){ $('modal').classList.remove('mapmodal'); $('modal').innerHTML=iconize(html); $('overlay').style.display='flex'; W.paused=true; }
+// A different screen (other title or tab) starts at the top; re-rendering the
+// same screen, e.g. after buying an upgrade, keeps the scroll position.
+function modalKey(){ const m=$('modal'); return $('overlay').style.display==='flex' ? (m.querySelector('h2')?.textContent||'')+'|'+(m.querySelector('.tab.active')?.textContent||'') : ''; }
+function openModal(html){
+  const m=$('modal'), before=modalKey();
+  m.classList.remove('mapmodal'); m.innerHTML=iconize(html); $('overlay').style.display='flex'; W.paused=true;
+  if(modalKey()!==before) m.scrollTop=0;
+}
 function closeModal(){ $('overlay').style.display='none'; cookGame.active=false; if(!mapOpen) W.paused=false; }
 
 // ---- Harbor modal ----
@@ -3560,7 +3567,7 @@ function updateClock(){
 const compassStrip=$('compassStrip');
 (function buildCompass(){
   let html='';
-  for(let d=0; d<720; d+=15){
+  for(let d=0; d<1080; d+=15){
     const dd=d%360;
     const card={0:'N',90:'O',180:'Z',270:'W'}[dd];
     html+=`<div class="${card?'card':'tick'}">${card||(dd%45===0?dd:'·')}</div>`;
@@ -3568,13 +3575,17 @@ const compassStrip=$('compassStrip');
   compassStrip.innerHTML=html;
 })();
 function updateCompass(){
-  let deg=(shipState.heading*180/Math.PI)%360; if(deg<0)deg+=360;
-  // each tick=30px, 15deg apart => 2px/deg; center offset
-  const total=compassStrip.children.length*30;
-  const x = -(deg/15)*30 + 130 - 360; // align loop
+  const deg=bearingDeg(shipState.heading);
+  // ticks are 30px wide and 15deg apart (24 per turn); the strip holds three
+  // turns, so centre the bearing in the middle turn to keep ticks on both sides
+  const centre=(compassStrip.parentElement.clientWidth||260)/2;
+  const x = centre - ((deg/15 + 24)*30 + 15);
   compassStrip.style.transform=`translateX(${x}px)`;
 }
-function headingName(rad){ let d=(rad*180/Math.PI+360)%360; const names=['N','NO','O','ZO','Z','ZW','W','NW']; return names[Math.round(d/45)%8]; }
+// World heading a moves along (sin a, cos a) in x/z, with north = -z and east = +x
+// (as on the sea chart), so the compass bearing is 180deg minus the heading.
+function bearingDeg(rad){ return ((180 - rad*180/Math.PI)%360+360)%360; }
+function headingName(rad){ const d=bearingDeg(rad); const names=['N','NO','O','ZO','Z','ZW','W','NW']; return names[Math.round(d/45)%8]; }
 
 // ============================================================================
 //  17. SEAGULL update

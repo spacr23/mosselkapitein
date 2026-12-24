@@ -184,7 +184,8 @@ Goed om te weten:
 
 - Je reis in de app staat los van de reis in Safari. Neem hem mee met **Reis-code**
   (pauzemenu of titelscherm).
-- Three.js komt nog via internet (CDN); de eerste start heeft dus netwerk nodig.
+- Three.js zit in de app zelf (`ios/vendor/three`, versie 0.160.0), dus de app start ook
+  zonder internet. De website laadt three.js nog gewoon via de CDN.
 - Staat de Vergrendelingsmodus aan, sluit de app dan uit via Instellingen, Privacy en
   beveiliging, Vergrendelingsmodus, *Configureer webnavigatie*.
 - Projectbestand aangepast in `ios/project.yml`? Draai dan `cd ios && xcodegen generate`.
